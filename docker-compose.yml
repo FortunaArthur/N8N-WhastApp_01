@@ -1,0 +1,69 @@
+services:
+    # Serviço do Redis (cache / fila / armazenamento em memória)
+    redis:
+        image: redis:latest                 # Imagem oficial do Redis
+        platform: linux/amd64               # Força arquitetura amd64
+        command: redis-server --requirepass default  # Inicia o Redis com senha
+        environment:
+        REDIS_USER: default               # Usuário do Redis
+        REDIS_PASSWORD: default           # Senha do Redis
+        ports:
+        - "6379:6379"                     # Porta padrão do Redis
+
+    # Serviço do PostgreSQL (banco de dados relacional)
+    postgres:
+        image: postgres:latest              # Imagem oficial do PostgreSQL
+        platform: linux/amd64               # Força arquitetura amd64
+        environment:
+        POSTGRES_USER: default            # Usuário do banco
+        POSTGRES_PASSWORD: default        # Senha do banco
+        POSTGRES_DB: default              # Nome do banco
+        ports:
+        - "5432:5432"                     # Porta padrão do PostgreSQL
+        volumes:
+        - pgdata:/var/lib/postgresql/data # Volume para persistir os dados do banco
+
+# Serviço WAHA (WhatsApp HTTP API)
+    waha:
+        image: devlikeapro/waha:latest       # Imagem do WAHA
+        platform: linux/amd64               # Força arquitetura amd64
+        environment:
+        WHATSAPP_HOOK_URL: http://host.docker.internal:5678/webhook/webhook
+            # URL do webhook que recebe eventos do WhatsApp
+
+        WHATSAPP_DEFAULT_ENGINE: GOWS      # Engine padrão do WhatsApp
+        WHATSAPP_HOOK_EVENTS: message      # Eventos que disparam o webhook
+        WAHA_NO_API_KEY: true              # Desativa necessidade de API Key
+        WAHA_DASHBOARD_NO_PASSWORD: true   # Dashboard sem senha
+        WHATSAPP_SWAGGER_NO_PASSWORD: true # Swagger sem autenticação
+        volumes:
+        - waha_sessions:/app/.sessions     # Sessões do WhatsApp
+        - waha_media:/app/.media           # Mídias (imagens, áudios, vídeos)
+        ports:
+        - "3000:3000"                     # Porta do painel/API do WAHA
+
+# Serviço n8n (automação e workflows)
+    n8n:
+        image: n8nio/n8n:latest              # Imagem oficial do n8n
+        platform: linux/amd64               # Força arquitetura amd64
+        environment:
+            WEBHOOK_URL: http://host.docker.internal:5678
+                # URL pública usada pelos webhooks do n8n
+
+            N8N_HOST: host.docker.internal     # Host configurado do n8n
+            GENERIC_TIMEZONE: America/Sao_Paulo # Fuso horário
+            N8N_LOG_LEVEL: debug               # Nível de log
+            N8N_SECURE_COOKIE: false           # Cookies não seguros (ambiente local)
+            N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE: true
+            # Permite uso de pacotes da comunidade
+        volumes:
+        - n8n_data:/home/node/.n8n         # Dados persistentes do n8n
+        ports:
+        - "5678:5678"                     # Porta da interface web do n8n
+
+# Definição dos volumes persistentes
+volumes:
+    pgdata:           # Dados do PostgreSQL
+    waha_sessions:    # Sessões do WhatsApp (WAHA)
+    waha_media:       # Mídias do WhatsApp (WAHA)
+    n8n_data:         # Configurações e workflows do n8n
